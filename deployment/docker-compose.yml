@@ -1,0 +1,74 @@
+version: '3.8'
+
+services:
+  # Database Service (PostgreSQL)
+  database:
+    image: postgres:16-alpine
+    container_name: cloud_postgres_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cloud_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cloud_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - cloud_network
+
+  # Backend Service (Node.js Express)
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: cloud_backend_api
+    restart: always
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      DB_HOST: database
+      DB_PORT: 5432
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: cloud_db
+      JWT_SECRET: supersecret_jwt_cloud_key_2026
+      JWT_EXPIRES_IN: 7d
+      CLIENT_URL: http://localhost:80
+    ports:
+      - "5000:5000"
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - cloud_network
+
+  # Frontend Service (React SPA + Nginx)
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: http://localhost:5000/api
+    container_name: cloud_frontend_app
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - cloud_network
+
+volumes:
+  pgdata:
+    driver: local
+
+networks:
+  cloud_network:
+    driver: bridge
