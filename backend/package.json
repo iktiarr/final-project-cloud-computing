@@ -5,9 +5,21 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "dev": "nodemon src/index.js"
+    "dev": "nodemon src/index.js",
+    "db:start": "az vm start -g rg-cloud-project -n vm-database",
+    "db:stop": "az vm deallocate -g rg-cloud-project -n vm-database",
+    "docker:db:start": "docker compose -f ../deployment/docker-compose.yml up -d database",
+    "docker:db:stop": "docker compose -f ../deployment/docker-compose.yml stop database",
+    "db:sync": "node src/scripts/syncDb.js"
   },
-  "keywords": ["express", "nodejs", "cloud-computing", "postgresql"],
+  "keywords": [
+    "express",
+    "nodejs",
+    "cloud-computing",
+    "postgresql",
+    "docker",
+    "azure"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {

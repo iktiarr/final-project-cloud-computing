@@ -57,10 +57,14 @@ cloud-computing/
 Database telah diinisialisasi melalui `deployment/database/init.sql`:
 
 ### Akun Bawaan (Demo):
-| Role | Username | Password |
-|---|---|---|
-| **Admin** | `admin` | `admin123` |
-| **User** | `jokojoko` | `user123` |
+| Role | Username | Password | Deskripsi |
+|---|---|---|---|
+| **Admin** | `admin` | `admin123` | Akses penuh dashboard admin & manajemen lomba |
+| **User (Peserta)** | `peserta` | `user123` | Akun peserta untuk mendaftar lomba & melihat tiket |
+
+> 📖 **Panduan Detail per Komponen:**
+> - Untuk panduan kontrol Azure VM & REST API, lihat [backend/README.md](backend/README.md).
+> - Untuk panduan antarmuka web dan alur penggunaan, lihat [frontend/README.md](frontend/README.md).
 
 ---
 

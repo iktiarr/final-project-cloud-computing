@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 const db = require('../config/db');
 
-// Fungsi pembantu generate kode konfirmasi unik (10 karakter alfanumerik)
+// Fungsi pembantu generate kode konfirmasi unik (maksimal 10 karakter: REG- + 6 karakter hex)
 const generateConfirmationCode = () => {
   return 'REG-' + crypto.randomBytes(3).toString('hex').toUpperCase();
 };
@@ -10,7 +10,11 @@ const generateConfirmationCode = () => {
 const registerLomba = async (req, res, next) => {
   const client = await db.pool.connect();
   try {
-    const userId = req.user.id;
+    const userId = req.user?.id || req.body.user_id;
+    if (!userId) {
+      return res.status(401).json({ message: 'User tidak teridentifikasi. Silakan login terlebih dahulu.' });
+    }
+
     const {
       lomba_id,
       email,
@@ -54,15 +58,17 @@ const registerLomba = async (req, res, next) => {
       return res.status(409).json({ message: 'Anda sudah pernah mendaftar pada lomba ini.' });
     }
 
-    // 4. Generate kode konfirmasi unik
+    // 4. Generate kode konfirmasi unik (maksimal 10 karakter)
     let confirmationCode = generateConfirmationCode();
     let isCodeUnique = false;
-    while (!isCodeUnique) {
+    let attempts = 0;
+    while (!isCodeUnique && attempts < 10) {
       const codeCheck = await client.query('SELECT id FROM pendaftaran WHERE confirmation_code = $1', [confirmationCode]);
       if (codeCheck.rows.length === 0) {
         isCodeUnique = true;
       } else {
         confirmationCode = generateConfirmationCode();
+        attempts++;
       }
     }
 
@@ -88,13 +94,18 @@ const registerLomba = async (req, res, next) => {
       institution.trim(),
     ]);
 
-    // 6. Kurangi available_quota lomba
+    // 6. Kurangi available_quota lomba sebanyak 1
     await client.query(
       'UPDATE lomba SET available_quota = available_quota - 1 WHERE id = $1',
       [lomba_id]
     );
 
     await client.query('COMMIT');
+
+    // Replikasi otomatis ke Docker Backup jika transaksi berhasil di Azure
+    if (!client.isBackup && db.replicateRegistrationToBackup) {
+      db.replicateRegistrationToBackup(regResult.rows[0], lomba_id).catch(() => {});
+    }
 
     res.status(201).json({
       success: true,
@@ -128,6 +139,37 @@ const getMyRegistrations = async (req, res, next) => {
       ORDER BY p.created_at DESC
     `;
     const result = await db.query(query, [userId]);
+
+    res.json({
+      success: true,
+      data: result.rows,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Ambil riwayat pendaftaran berdasarkan userId param
+const getRegistrationsByUserId = async (req, res, next) => {
+  try {
+    const targetUserId = req.params.userId;
+    // Boleh diakses jika user adalah pemilik atau berstatus admin
+    if (req.user.role !== 'admin' && String(req.user.id) !== String(targetUserId)) {
+      return res.status(403).json({ message: 'Akses ditolak: Anda tidak memiliki akses ke riwayat user ini.' });
+    }
+
+    const query = `
+      SELECT 
+        p.*,
+        l.title AS lomba_title,
+        l.thumbnail_url AS lomba_thumbnail,
+        l.event_date AS lomba_event_date
+      FROM pendaftaran p
+      JOIN lomba l ON p.lomba_id = l.id
+      WHERE p.user_id = $1
+      ORDER BY p.created_at DESC
+    `;
+    const result = await db.query(query, [targetUserId]);
 
     res.json({
       success: true,
@@ -200,7 +242,7 @@ const getRegistrationByCode = async (req, res, next) => {
 module.exports = {
   registerLomba,
   getMyRegistrations,
+  getRegistrationsByUserId,
   getAllRegistrations,
   getRegistrationByCode,
 };
-

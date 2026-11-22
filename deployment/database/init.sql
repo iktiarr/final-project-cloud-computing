@@ -39,12 +39,12 @@ CREATE TABLE IF NOT EXISTS pendaftaran (
     CONSTRAINT unique_user_per_lomba UNIQUE (user_id, lomba_id)
 );
 
--- 4. Data Awal (Seed Data)
--- Password default: 'admin123' dan 'user123' (menggunakan hash bcrypt standar untuk keamanan Node.js)
+-- 4. Data Awal (Seed Data Sama Persis dengan Azure)
+-- Password: 'admin123' untuk admin dan 'user123' untuk peserta
 INSERT INTO users (name, username, password, role)
 VALUES 
-('Administrator', 'admin', '$2b$10$w0EegrD2kP0J5Zqg9B68IuK1Lh0O7e1pC5D4U6p6x1z9k8V7n4h6e', 'admin'),
-('Joko Kurniawan', 'jokojoko', '$2b$10$w0EegrD2kP0J5Zqg9B68IuK1Lh0O7e1pC5D4U6p6x1z9k8V7n4h6e', 'user')
+('Administrator', 'admin', '$2b$10$wEonwC0dnkGIlrG6cbgXXuVKgUkQ3DSGzXl0c3vNy/nO0q1Dyij5e', 'admin'),
+('Peserta Lomba', 'peserta', '$2b$10$C1of5xYi6o9pyaOFFR1Lwe9nz.HxH61SRBi0MoIXDpAbQJZHk0slm', 'user')
 ON CONFLICT (username) DO NOTHING;
 
 -- Contoh Lomba A dan B

@@ -1,16 +1,57 @@
-# React + Vite
+# 📖 Panduan Simpel Frontend (Tampilan Web)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Panduan mudah untuk menjalankan tampilan web portal lomba di laptop kamu.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## 1. Pastikan Backend Sudah Nyala Dulu
+Sebelum menjalankan frontend, pastikan server backend sudah jalan di `http://localhost:5000` (caranya ada di panduan backend).
 
-## React Compiler
+---
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## 2. Cara Menjalankan Frontend
 
-## Expanding the ESLint configuration
+1. Buka terminal baru (terminal backend biarkan tetap jalan).
+2. Masuk ke folder `frontend`:
+   ```bash
+   cd frontend
+   ```
+3. Install dependensi (cukup 1 kali kalau baru download project):
+   ```bash
+   npm install
+   ```
+4. Jalankan websitenya:
+   ```bash
+   npm run dev
+   ```
+5. Buka browser dan buka link ini:  
+   👉 **http://localhost:5173**
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+---
+
+## 3. Cara Pakai Websitenya
+
+### A. Sebagai Peserta (Mau Daftar Lomba):
+1. Buka website di **http://localhost:5173**.
+2. Klik tombol **Masuk** di pojok kanan atas.
+3. Login pakai akun peserta:
+   - Username: `peserta`
+   - Password: `user123`  
+   *(Atau klik "Daftar Akun" kalau mau buat akun baru).*
+4. Pilih lomba yang ada di halaman depan, lalu klik tombol **Daftar**.
+5. Isi formulir pendaftaran, lalu klik **Kirim Pendaftaran**.
+6. Kamu akan otomatis mendapatkan **Kode Tiket Unik** (contoh: `REG-9C25B9`).
+7. Bukti tiket pendaftaran bisa kamu cek di menu **Tiket Saya**.
+
+---
+
+### B. Sebagai Admin (Mau Kelola Lomba & Peserta):
+1. Buka halaman login di **http://localhost:5173/login**.
+2. Login pakai akun admin:
+   - Username: `admin`
+   - Password: `admin123`
+3. Setelah login, tombol menu **Admin Panel** akan muncul di bagian atas. Klik tombol tersebut.
+4. Di halaman Admin Panel kamu bisa:
+   - **Tambah Lomba:** Klik tombol **+ Tambah Lomba Baru**, isi nama lomba, tanggal, kuota, lalu klik simpan.
+   - **Hapus Lomba:** Klik ikon tempat sampah di samping lomba yang mau dihapus.
+   - **Lihat Data Pendaftar:** Klik tab **Data Pendaftar** untuk melihat siapa saja yang sudah mendaftar dan nomor kontak mereka.

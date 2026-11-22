@@ -1,22 +1,22 @@
 version: '3.8'
 
 services:
-  # Database Service (PostgreSQL)
+  # Database Service (PostgreSQL Local Backup & Container)
   database:
     image: postgres:16-alpine
     container_name: cloud_postgres_db
     restart: always
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: cloud_db
+      POSTGRES_USER: admin_cloud
+      POSTGRES_PASSWORD: password_lomba123
+      POSTGRES_DB: lomba_db
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d cloud_db"]
+      test: ["CMD-SHELL", "pg_isready -U admin_cloud -d lomba_db"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -33,11 +33,17 @@ services:
     environment:
       PORT: 5000
       NODE_ENV: production
-      DB_HOST: database
+      DB_HOST: 70.153.147.184
       DB_PORT: 5432
-      DB_USER: postgres
-      DB_PASSWORD: postgres
-      DB_NAME: cloud_db
+      DB_USER: admin_cloud
+      DB_PASSWORD: password_lomba123
+      DB_NAME: lomba_db
+      BACKUP_DB_ENABLED: "true"
+      BACKUP_DB_HOST: database
+      BACKUP_DB_PORT: 5432
+      BACKUP_DB_USER: admin_cloud
+      BACKUP_DB_PASSWORD: password_lomba123
+      BACKUP_DB_NAME: lomba_db
       JWT_SECRET: supersecret_jwt_cloud_key_2026
       JWT_EXPIRES_IN: 7d
       CLIENT_URL: http://localhost:80
