@@ -20,8 +20,10 @@ primaryPool.on('error', (err) => {
   console.error('[Azure DB Primary] Idle client error:', err.message);
 });
 
-// 2. Backup Pool: Local Docker PostgreSQL
-const isBackupEnabled = process.env.BACKUP_DB_ENABLED !== 'false';
+// 2. Backup Pool: Local Docker PostgreSQL (otomatis nonaktif di cloud serverless seperti Vercel)
+const isBackupEnabled =
+  !process.env.VERCEL &&
+  process.env.BACKUP_DB_ENABLED !== 'false';
 let backupPool = null;
 
 if (isBackupEnabled) {

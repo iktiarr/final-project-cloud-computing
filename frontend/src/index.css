@@ -1,9 +1,22 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE and Edge */
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, and Opera */
+  }
+
   body {
     @apply bg-slate-50 text-slate-900 antialiased font-sans;
     margin: 0;
     min-height: 100vh;
+    overflow-x: hidden;
   }
 }

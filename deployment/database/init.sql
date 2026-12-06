@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS lomba (
     event_date DATE NOT NULL,
     total_quota INT NOT NULL,
     available_quota INT NOT NULL,
+    is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
