@@ -294,34 +294,32 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="max-w-7xl mx-auto py-4 space-y-6">
-      {/* 1. CLOUD & DATABASE MONITORING BAR + SWAGGER BACKEND LINK */}
-      <div className="bg-slate-900 text-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-800 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
+      {/* 1. MONITORING & KONTROL SERVER (CLEAN LIGHT CARD) */}
+      <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center">
-              <Activity className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <Activity className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm sm:text-base font-bold text-white">
-                System & Database Cloud Monitoring
-              </h2>
-              <p className="text-[11px] text-slate-400">
-                Status real-time infrastruktur Azure Cloud VM, Docker Backup, & API Server
+              <h2 className="text-sm font-bold text-slate-900">Monitoring & Server Database</h2>
+              <p className="text-[11px] text-slate-500">
+                Status real-time Azure Cloud VM, Docker Backup, dan Backend API
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex flex-wrap items-center gap-2">
+            <VmControl onRunning={fetchHealth} />
+
             <button
               type="button"
               onClick={fetchHealth}
               disabled={refreshingHealth}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-slate-200 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition-colors cursor-pointer"
               title="Segarkan Status"
             >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${refreshingHealth ? 'animate-spin' : ''}`}
-              />
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshingHealth ? 'animate-spin' : ''}`} />
               Refresh
             </button>
 
@@ -329,99 +327,71 @@ export default function AdminDashboardPage() {
               href={BACKEND_DOCS_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow-sm transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-semibold text-white transition-colors"
             >
               <FileCode2 className="w-3.5 h-3.5" />
-              Halaman Backend (Swagger UI) ↗
+              Backend (Swagger) ↗
             </a>
           </div>
         </div>
 
-        {/* Metrics Grid */}
-        <div className="bg-white rounded-2xl p-4 max-w-md">
-          <VmControl onRunning={fetchHealth} />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
-          {/* Card 1: Azure Primary */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-1.5">
-            <div className="flex items-center justify-between text-slate-400">
+        {/* Clean Metrics Row */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 space-y-1">
+            <div className="flex items-center justify-between text-slate-500">
               <span className="flex items-center gap-1.5 font-medium">
-                <Database className="w-3.5 h-3.5 text-sky-400" /> Azure PostgreSQL
+                <Database className="w-3.5 h-3.5 text-indigo-600" /> Azure DB
               </span>
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  azureConnected
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'bg-rose-500/20 text-rose-300'
+                className={`font-semibold ${
+                  azureConnected ? 'text-emerald-600' : 'text-rose-600'
                 }`}
               >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    azureConnected ? 'bg-emerald-400' : 'bg-rose-400'
-                  }`}
-                />
-                {azureConnected ? 'Online' : 'Offline'}
+                {azureConnected ? '● Online' : '● Offline'}
               </span>
             </div>
-            <p className="font-mono font-bold text-sm text-white truncate">
+            <p className="font-mono font-bold text-slate-900 truncate">
               {healthInfo?.azure_primary?.host || '70.153.147.184'}
             </p>
-            <p className="text-[11px] text-slate-400">Primary Cloud VM Database</p>
           </div>
 
-          {/* Card 2: Docker Backup */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-1.5">
-            <div className="flex items-center justify-between text-slate-400">
+          <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 space-y-1">
+            <div className="flex items-center justify-between text-slate-500">
               <span className="flex items-center gap-1.5 font-medium">
-                <Server className="w-3.5 h-3.5 text-indigo-400" /> Docker Failover
+                <Server className="w-3.5 h-3.5 text-slate-500" /> Docker Backup
               </span>
               <span
-                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                  dockerConnected
-                    ? 'bg-emerald-500/20 text-emerald-300'
-                    : 'bg-amber-500/20 text-amber-300'
+                className={`font-semibold ${
+                  dockerConnected ? 'text-emerald-600' : 'text-slate-400'
                 }`}
               >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    dockerConnected ? 'bg-emerald-400' : 'bg-amber-400'
-                  }`}
-                />
-                {dockerConnected ? 'Standby Ready' : 'Off'}
+                {dockerConnected ? '● Standby' : '● Off'}
               </span>
             </div>
-            <p className="font-mono font-bold text-sm text-white truncate">
+            <p className="font-mono font-bold text-slate-900 truncate">
               {healthInfo?.docker_backup?.host || 'localhost'}:5432
             </p>
-            <p className="text-[11px] text-slate-400">Auto-Sync Backup Container</p>
           </div>
 
-          {/* Card 3: Active Mode & API Uptime */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-1.5">
-            <div className="flex items-center justify-between text-slate-400">
+          <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 space-y-1">
+            <div className="flex items-center justify-between text-slate-500">
               <span className="font-medium">Database Aktif</span>
-              <span className="text-[10px] font-mono text-indigo-300">
-                Uptime: {formatUptime(healthInfo?.uptime)}
+              <span className="font-mono text-[11px] text-slate-400">
+                Up {formatUptime(healthInfo?.uptime)}
               </span>
             </div>
-            <p className="font-bold text-sm text-emerald-400 uppercase tracking-wide truncate">
+            <p className="font-bold text-emerald-700 capitalize truncate">
               {healthInfo?.active_database || 'Memeriksa...'}
             </p>
-            <p className="text-[11px] text-slate-400">Status Server: {healthInfo?.status || '-'}</p>
           </div>
 
-          {/* Card 4: Ringkasan Operasional */}
-          <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-1.5">
-            <div className="flex items-center justify-between text-slate-400">
-              <span className="font-medium">Total Operasional</span>
-              <Users className="w-3.5 h-3.5 text-emerald-400" />
+          <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 space-y-1">
+            <div className="flex items-center justify-between text-slate-500">
+              <span className="font-medium">Ringkasan</span>
+              <Users className="w-3.5 h-3.5 text-indigo-600" />
             </div>
-            <p className="font-bold text-sm text-white">
-              {lombaList.length} Acara • {pesertaList.length} Tiket Terbit
-            </p>
-            <p className="text-[11px] text-slate-400">
-              {lombaList.filter((l) => l.is_active !== false).length} Acara Berstatus Aktif
+            <p className="font-bold text-slate-900">
+              {lombaList.length} Acara • {pesertaList.length} Pendaftar
             </p>
           </div>
         </div>

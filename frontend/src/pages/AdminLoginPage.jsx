@@ -40,24 +40,22 @@ export default function AdminLoginPage() {
 
   return (
     <div className="w-full max-w-sm">
-      <div className="bg-white rounded-2xl border border-slate-200 p-7 shadow-sm">
-        <div className="text-center mb-6">
-          <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full mb-2">
-            Portal Pengelola
-          </span>
-          <h1 className="text-2xl font-bold text-slate-900">Login Admin</h1>
+      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div className="text-center">
+          <h1 className="text-xl font-bold text-slate-900">Login Admin</h1>
+          <p className="text-xs text-slate-500 mt-0.5">Masuk untuk mengelola acara & peserta</p>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs text-center">
+          <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs text-center">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-              Username Admin
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Username
             </label>
             <input
               type="text"
@@ -65,12 +63,12 @@ export default function AdminLoginPage() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="Masukkan username admin"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
               Password
             </label>
             <div className="relative">
@@ -80,7 +78,7 @@ export default function AdminLoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Masukkan password"
-                className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
+                className="w-full pl-3.5 pr-10 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"
               />
               <button
                 type="button"
@@ -96,25 +94,25 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-xl shadow-sm transition-all mt-2 cursor-pointer"
+            className="w-full py-2.5 px-4 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 disabled:bg-slate-400 rounded-xl shadow-sm transition-all cursor-pointer"
           >
-            {loading ? 'Memverifikasi...' : 'Masuk ke Panel Admin'}
+            {loading ? 'Memverifikasi...' : 'Masuk'}
           </button>
         </form>
 
-        <div className="mt-4 pt-4 border-t border-slate-100">
-          <VmControl />
-        </div>
+        <div className="pt-4 border-t border-slate-100 space-y-3">
+          <VmControl compact />
 
-        <div className="mt-4 pt-4 border-t border-slate-100 text-center">
-          <a
-            href={BACKEND_DOCS_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-block w-full py-2 px-4 text-xs font-semibold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-xl transition-colors"
-          >
-            Lihat Backend (Swagger UI) ↗
-          </a>
+          <div className="pt-2 border-t border-slate-100 text-center">
+            <a
+              href={BACKEND_DOCS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+            >
+              Lihat Dokumentasi Backend (Swagger UI) ↗
+            </a>
+          </div>
         </div>
       </div>
     </div>
