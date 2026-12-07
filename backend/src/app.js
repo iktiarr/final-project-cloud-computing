@@ -9,6 +9,7 @@ const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/authRoutes');
 const lombaRoutes = require('./routes/lombaRoutes');
 const pendaftaranRoutes = require('./routes/pendaftaranRoutes');
+const vmRoutes = require('./routes/vmRoutes');
 
 const app = express();
 
@@ -131,6 +132,7 @@ app.get('/api', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/lomba', lombaRoutes);
 app.use('/api/pendaftaran', pendaftaranRoutes);
+app.use('/api/vm', vmRoutes);
 
 // 404 Handler
 app.use((req, res) => {

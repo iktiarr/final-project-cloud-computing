@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../services/api';
 import { generateTicketPdf } from '../utils/ticketPdf';
+import VmControl from '../components/VmControl';
 import {
   Users,
   Trash2,
@@ -337,6 +338,10 @@ export default function AdminDashboardPage() {
         </div>
 
         {/* Metrics Grid */}
+        <div className="bg-white rounded-2xl p-4 max-w-md">
+          <VmControl onRunning={fetchHealth} />
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 text-xs">
           {/* Card 1: Azure Primary */}
           <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 space-y-1.5">

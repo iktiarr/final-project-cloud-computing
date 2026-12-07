@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import VmControl from '../components/VmControl';
 
 const BACKEND_DOCS_URL =
   (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace(/\/api\/?$/, '') +
@@ -100,6 +101,10 @@ export default function AdminLoginPage() {
             {loading ? 'Memverifikasi...' : 'Masuk ke Panel Admin'}
           </button>
         </form>
+
+        <div className="mt-4 pt-4 border-t border-slate-100">
+          <VmControl needPin />
+        </div>
 
         <div className="mt-4 pt-4 border-t border-slate-100 text-center">
           <a
