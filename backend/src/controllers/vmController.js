@@ -108,4 +108,28 @@ const startVm = async (req, res, next) => {
   }
 };
 
-module.exports = { vmAuth, getStatus, startVm };
+// POST /api/vm/stop  (deallocate -> compute tidak ditagih)
+const stopVm = async (req, res, next) => {
+  try {
+    if (!isConfigured()) {
+      return res.status(503).json({ message: 'Kontrol VM Azure belum dikonfigurasi di server.' });
+    }
+    const token = await getAzureToken();
+    const r = await fetch(`${vmUrl()}/deallocate?api-version=2024-03-01`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Length': '0' },
+    });
+    if (!r.ok && r.status !== 202) {
+      const data = await r.json().catch(() => ({}));
+      throw new Error(data.error?.message || 'Gagal mematikan VM.');
+    }
+    res.status(202).json({
+      success: true,
+      message: 'Perintah mematikan VM dikirim. Database akan nonaktif dalam beberapa saat.',
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { vmAuth, getStatus, startVm, stopVm };

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
-import { Power, RefreshCw, KeyRound } from 'lucide-react';
+import { Power, PowerOff, RefreshCw, KeyRound } from 'lucide-react';
 
 const STATE_LABEL = {
   running: { text: 'Menyala', cls: 'bg-emerald-100 text-emerald-700' },
@@ -21,6 +21,7 @@ export default function VmControl({ needPin = false, dark = false, onRunning }) 
   const [state, setState] = useState(null);
   const [pin, setPin] = useState(sessionStorage.getItem('vmPin') || '');
   const [busy, setBusy] = useState(false);
+  const [confirmStop, setConfirmStop] = useState(false);
   const [msg, setMsg] = useState(null);
 
   const headers = useCallback(() => (needPin && pin ? { 'x-control-pin': pin } : {}), [needPin, pin]);
@@ -48,7 +49,7 @@ export default function VmControl({ needPin = false, dark = false, onRunning }) 
 
   // Polling otomatis saat VM sedang transisi
   useEffect(() => {
-    if (state !== 'starting' && state !== 'stopping') return;
+    if (state !== 'starting' && state !== 'stopping' && state !== 'deallocating') return;
     const t = setInterval(fetchStatus, 8000);
     return () => clearInterval(t);
   }, [state, fetchStatus]);
@@ -64,6 +65,24 @@ export default function VmControl({ needPin = false, dark = false, onRunning }) 
       setMsg({
         type: 'error',
         text: err.response?.status === 401 ? 'PIN salah.' : err.response?.data?.message || 'Gagal menyalakan server.',
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleStop = async () => {
+    setBusy(true);
+    setMsg(null);
+    setConfirmStop(false);
+    try {
+      const res = await api.post('/vm/stop', {}, { headers: headers() });
+      setMsg({ type: 'success', text: res.data.message });
+      setState('deallocating');
+    } catch (err) {
+      setMsg({
+        type: 'error',
+        text: err.response?.status === 401 ? 'PIN salah.' : err.response?.data?.message || 'Gagal mematikan server.',
       });
     } finally {
       setBusy(false);
@@ -105,7 +124,16 @@ export default function VmControl({ needPin = false, dark = false, onRunning }) 
           className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer"
         >
           <Power className="w-3.5 h-3.5" />
-          {isOn ? 'Server Sudah Menyala' : state === 'starting' ? 'Menyalakan...' : 'Nyalakan Server'}
+          {isOn ? 'Sudah Menyala' : state === 'starting' ? 'Menyalakan...' : 'Nyalakan'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirmStop(true)}
+          disabled={busy || !isOn || (needPin && !pin)}
+          className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer"
+        >
+          <PowerOff className="w-3.5 h-3.5" />
+          Matikan
         </button>
         <button
           type="button"
@@ -120,6 +148,44 @@ export default function VmControl({ needPin = false, dark = false, onRunning }) 
 
       {msg && (
         <p className={msg.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}>{msg.text}</p>
+      )}
+
+      {confirmStop && (
+        <div
+          onClick={() => setConfirmStop(false)}
+          className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center space-y-4"
+          >
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 mx-auto flex items-center justify-center">
+              <PowerOff className="w-6 h-6" />
+            </div>
+            <div className="space-y-1.5">
+              <h3 className="text-lg font-bold text-slate-900">Matikan Server Database?</h3>
+              <p className="text-xs text-slate-500 leading-relaxed">
+                Website tidak akan bisa menampilkan data sampai server dinyalakan lagi. Data yang tersimpan tidak hilang.
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmStop(false)}
+                className="flex-1 py-2.5 px-4 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleStop}
+                className="flex-1 py-2.5 px-4 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl cursor-pointer"
+              >
+                Ya, Matikan
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
