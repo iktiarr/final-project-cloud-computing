@@ -1,4 +1,4 @@
-const jwt = require('jsonwebtoken');
+const db = require('../config/db');
 
 const {
   AZURE_TENANT_ID,
@@ -17,7 +17,7 @@ const vmUrl = () =>
   `/resourceGroups/${AZURE_RESOURCE_GROUP || 'rg-cloud-project'}` +
   `/providers/Microsoft.Compute/virtualMachines/${AZURE_VM_NAME || 'vm-database'}`;
 
-// Ambil token Azure (client credentials) - tidak butuh database sama sekali
+// Ambil token Azure (client credentials) - tidak butuh database
 const getAzureToken = async () => {
   const res = await fetch(
     `https://login.microsoftonline.com/${AZURE_TENANT_ID}/oauth2/v2.0/token`,
@@ -37,32 +37,22 @@ const getAzureToken = async () => {
   return data.access_token;
 };
 
-// Izinkan: admin JWT valid ATAU PIN kontrol (agar tetap bisa dipakai saat DB mati / belum login)
-const vmAuth = (req, res, next) => {
-  const pin = req.headers['x-control-pin'];
-  if (pin && process.env.VM_CONTROL_PIN && pin === process.env.VM_CONTROL_PIN) {
-    return next();
-  }
-
-  const authHeader = req.headers['authorization'] || '';
-  const [scheme, token] = authHeader.split(' ');
-  if (scheme === 'Bearer' && token) {
-    try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET || 'supersecret_jwt_cloud_key_2026');
-      if (decoded.role === 'admin') return next();
-    } catch (e) {
-      // lanjut ke penolakan di bawah
-    }
-  }
-  return res.status(401).json({ message: 'Akses ditolak. Masukkan PIN kontrol server yang benar.' });
-};
-
 const mapState = (statuses = []) => {
   const code = (statuses.find((s) => s.code?.startsWith('PowerState/'))?.code || '').replace(
     'PowerState/',
     ''
   );
   return code || 'unknown';
+};
+
+// Cek apakah PostgreSQL di dalam VM sudah siap menerima koneksi
+const checkPgReady = async () => {
+  try {
+    await db.primaryPool.query('SELECT 1');
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 // GET /api/vm/status
@@ -77,8 +67,18 @@ const getStatus = async (req, res, next) => {
     });
     const data = await r.json();
     if (!r.ok) throw new Error(data.error?.message || 'Gagal membaca status VM.');
+
     const state = mapState(data.statuses);
-    res.json({ success: true, data: { state, vm: AZURE_VM_NAME || 'vm-database' } });
+    const dbReady = state === 'running' ? await checkPgReady() : false;
+
+    res.json({
+      success: true,
+      data: {
+        state,
+        dbReady,
+        vm: AZURE_VM_NAME || 'vm-database',
+      },
+    });
   } catch (err) {
     next(err);
   }
@@ -101,14 +101,14 @@ const startVm = async (req, res, next) => {
     }
     res.status(202).json({
       success: true,
-      message: 'Perintah menyalakan VM dikirim. Tunggu 1-2 menit sampai database aktif.',
+      message: 'Perintah menyalakan server dikirim. Tunggu 1-2 menit sampai database siap.',
     });
   } catch (err) {
     next(err);
   }
 };
 
-// POST /api/vm/stop  (deallocate -> compute tidak ditagih)
+// POST /api/vm/stop (deallocate -> compute tidak ditagih)
 const stopVm = async (req, res, next) => {
   try {
     if (!isConfigured()) {
@@ -125,11 +125,11 @@ const stopVm = async (req, res, next) => {
     }
     res.status(202).json({
       success: true,
-      message: 'Perintah mematikan VM dikirim. Database akan nonaktif dalam beberapa saat.',
+      message: 'Perintah mematikan server dikirim. Tunggu beberapa saat sampai nonaktif.',
     });
   } catch (err) {
     next(err);
   }
 };
 
-module.exports = { vmAuth, getStatus, startVm, stopVm };
+module.exports = { getStatus, startVm, stopVm };

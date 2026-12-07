@@ -103,7 +103,7 @@ export default function AdminLoginPage() {
         </form>
 
         <div className="mt-4 pt-4 border-t border-slate-100">
-          <VmControl needPin />
+          <VmControl />
         </div>
 
         <div className="mt-4 pt-4 border-t border-slate-100 text-center">

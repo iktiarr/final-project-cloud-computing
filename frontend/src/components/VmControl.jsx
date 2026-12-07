@@ -1,70 +1,66 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../services/api';
-import { Power, PowerOff, RefreshCw, KeyRound } from 'lucide-react';
-
-const STATE_LABEL = {
-  running: { text: 'Menyala', cls: 'bg-emerald-100 text-emerald-700' },
-  starting: { text: 'Sedang menyala...', cls: 'bg-amber-100 text-amber-700' },
-  stopped: { text: 'Mati', cls: 'bg-slate-200 text-slate-600' },
-  stopping: { text: 'Sedang mati...', cls: 'bg-amber-100 text-amber-700' },
-  deallocated: { text: 'Mati (hemat biaya)', cls: 'bg-slate-200 text-slate-600' },
-  deallocating: { text: 'Sedang mati...', cls: 'bg-amber-100 text-amber-700' },
-  unknown: { text: 'Tidak diketahui', cls: 'bg-slate-100 text-slate-500' },
-};
+import { Power, PowerOff, RefreshCw, Loader2 } from 'lucide-react';
 
 /**
- * Tombol nyalakan VM Azure.
- * - needPin = true  -> dipakai di halaman login (belum ada sesi admin)
- * - needPin = false -> dipakai di dashboard (memakai token admin yang sudah login)
+ * Widget Kontrol Server Database (Azure VM)
+ * 1 tombol sederhana: Hidupkan Server / Matikan Server, tanpa PIN.
  */
-export default function VmControl({ needPin = false, dark = false, onRunning }) {
-  const [state, setState] = useState(null);
-  const [pin, setPin] = useState(sessionStorage.getItem('vmPin') || '');
+export default function VmControl({ onRunning }) {
+  const [state, setState] = useState(null); // 'running' | 'starting' | 'stopping' | 'deallocated' | 'deallocating' | 'stopped'
+  const [dbReady, setDbReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [confirmStop, setConfirmStop] = useState(false);
   const [msg, setMsg] = useState(null);
 
-  const headers = useCallback(() => (needPin && pin ? { 'x-control-pin': pin } : {}), [needPin, pin]);
-
   const fetchStatus = useCallback(async () => {
-    if (needPin && !pin) return;
     try {
-      const res = await api.get('/vm/status', { headers: headers() });
-      const s = res.data.data.state;
+      const res = await api.get('/vm/status');
+      const { state: s, dbReady: ready } = res.data.data;
       setState(s);
-      if (s === 'running' && onRunning) onRunning();
-      if (needPin) sessionStorage.setItem('vmPin', pin);
-      return s;
+      setDbReady(Boolean(ready));
+      if (s === 'running' && ready) {
+        setMsg(null);
+        if (onRunning) onRunning();
+      }
+      return { s, ready };
     } catch (err) {
-      setState(null);
-      if (err.response?.status === 401) setMsg({ type: 'error', text: 'PIN salah.' });
-      else setMsg({ type: 'error', text: err.response?.data?.message || 'Gagal membaca status server.' });
+      setMsg({
+        type: 'error',
+        text: err.response?.data?.message || 'Gagal membaca status server Azure.',
+      });
     }
-  }, [headers, needPin, pin, onRunning]);
+  }, [onRunning]);
 
   useEffect(() => {
     fetchStatus();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fetchStatus]);
 
-  // Polling otomatis saat VM sedang transisi
+  // Polling otomatis saat VM sedang menyala/mati atau PostgreSQL masih booting
+  const isTransitioning =
+    state === 'starting' ||
+    state === 'stopping' ||
+    state === 'deallocating' ||
+    (state === 'running' && !dbReady);
+
   useEffect(() => {
-    if (state !== 'starting' && state !== 'stopping' && state !== 'deallocating') return;
-    const t = setInterval(fetchStatus, 8000);
+    if (!isTransitioning) return;
+    const t = setInterval(fetchStatus, 5000);
     return () => clearInterval(t);
-  }, [state, fetchStatus]);
+  }, [isTransitioning, fetchStatus]);
 
   const handleStart = async () => {
     setBusy(true);
     setMsg(null);
     try {
-      const res = await api.post('/vm/start', {}, { headers: headers() });
-      setMsg({ type: 'success', text: res.data.message });
+      const res = await api.post('/vm/start');
       setState('starting');
+      setDbReady(false);
+      setMsg({ type: 'info', text: res.data.message });
     } catch (err) {
       setMsg({
         type: 'error',
-        text: err.response?.status === 401 ? 'PIN salah.' : err.response?.data?.message || 'Gagal menyalakan server.',
+        text: err.response?.data?.message || 'Gagal menyalakan server.',
       });
     } finally {
       setBusy(false);
@@ -76,78 +72,124 @@ export default function VmControl({ needPin = false, dark = false, onRunning }) 
     setMsg(null);
     setConfirmStop(false);
     try {
-      const res = await api.post('/vm/stop', {}, { headers: headers() });
-      setMsg({ type: 'success', text: res.data.message });
+      const res = await api.post('/vm/stop');
       setState('deallocating');
+      setDbReady(false);
+      setMsg({ type: 'info', text: res.data.message });
     } catch (err) {
       setMsg({
         type: 'error',
-        text: err.response?.status === 401 ? 'PIN salah.' : err.response?.data?.message || 'Gagal mematikan server.',
+        text: err.response?.data?.message || 'Gagal mematikan server.',
       });
     } finally {
       setBusy(false);
     }
   };
 
-  const label = STATE_LABEL[state] || STATE_LABEL.unknown;
+  const getBadge = () => {
+    if (state === null) return { text: 'Memeriksa...', cls: 'bg-slate-100 text-slate-500' };
+    if (state === 'running' && dbReady)
+      return { text: 'Hidup & Siap', cls: 'bg-emerald-100 text-emerald-700' };
+    if (state === 'running' && !dbReady)
+      return { text: 'Menyiapkan DB...', cls: 'bg-amber-100 text-amber-700' };
+    if (state === 'starting')
+      return { text: 'Sedang Menyala...', cls: 'bg-amber-100 text-amber-700' };
+    if (state === 'deallocating' || state === 'stopping')
+      return { text: 'Sedang Mati...', cls: 'bg-amber-100 text-amber-700' };
+    return { text: 'Mati', cls: 'bg-rose-100 text-rose-700' };
+  };
+
+  const badge = getBadge();
   const isOn = state === 'running';
-  const base = dark ? 'text-slate-200' : 'text-slate-700';
 
   return (
     <div className="space-y-2.5 text-xs">
       <div className="flex items-center justify-between gap-2">
-        <span className={`font-semibold ${base}`}>Server Database (Azure VM)</span>
-        <span className={`px-2.5 py-0.5 rounded-full font-bold ${label.cls}`}>
-          {state === null ? 'Belum dicek' : label.text}
-        </span>
+        <span className="font-semibold text-slate-700">Server Database (Azure VM)</span>
+        <span className={`px-2.5 py-0.5 rounded-full font-bold ${badge.cls}`}>{badge.text}</span>
       </div>
 
-      {needPin && (
-        <div className="relative">
-          <KeyRound className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="password"
-            inputMode="numeric"
-            value={pin}
-            onChange={(e) => setPin(e.target.value)}
-            placeholder="PIN kontrol server"
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-        </div>
+      {/* Info status yang jelas untuk user */}
+      {state === 'running' && !dbReady && (
+        <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+          VM sudah menyala, database PostgreSQL masih menyiapkan diri (~15-30 detik). Harap tunggu sebentar...
+        </p>
+      )}
+      {state === 'running' && dbReady && (
+        <p className="text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+          Server & database aktif. Semua data website siap digunakan.
+        </p>
+      )}
+      {(state === 'deallocated' || state === 'stopped') && (
+        <p className="text-[11px] text-slate-600 bg-slate-100 border border-slate-200 rounded-xl px-3 py-2">
+          Server sedang dimatikan (hemat biaya). Klik tombol di bawah untuk menghidupkan kembali.
+        </p>
       )}
 
+      {/* 1 Tombol Tunggal (Hidupkan / Matikan) + Refresh */}
       <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={handleStart}
-          disabled={busy || isOn || state === 'starting' || (needPin && !pin)}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer"
-        >
-          <Power className="w-3.5 h-3.5" />
-          {isOn ? 'Sudah Menyala' : state === 'starting' ? 'Menyalakan...' : 'Nyalakan'}
-        </button>
-        <button
-          type="button"
-          onClick={() => setConfirmStop(true)}
-          disabled={busy || !isOn || (needPin && !pin)}
-          className="flex-1 inline-flex items-center justify-center gap-1.5 py-2 px-3 font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer"
-        >
-          <PowerOff className="w-3.5 h-3.5" />
-          Matikan
-        </button>
+        {isOn ? (
+          <button
+            type="button"
+            onClick={() => setConfirmStop(true)}
+            disabled={busy || isTransitioning}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 font-semibold text-white bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer"
+          >
+            {isTransitioning ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                Menunggu Database Siap...
+              </>
+            ) : (
+              <>
+                <PowerOff className="w-3.5 h-3.5" />
+                Matikan Server
+              </>
+            )}
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleStart}
+            disabled={busy || isTransitioning || state === null}
+            className="flex-1 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed rounded-xl transition-colors cursor-pointer"
+          >
+            {isTransitioning ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                {state === 'starting' ? 'Sedang Menyalakan...' : 'Sedang Mematikan...'}
+              </>
+            ) : (
+              <>
+                <Power className="w-3.5 h-3.5" />
+                Hidupkan Server
+              </>
+            )}
+          </button>
+        )}
+
         <button
           type="button"
           onClick={fetchStatus}
-          disabled={needPin && !pin}
-          className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 disabled:opacity-50 cursor-pointer"
-          title="Cek status"
+          className="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer"
+          title="Perbarui status"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
+          <RefreshCw className={`w-3.5 h-3.5 ${isTransitioning ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
       {msg && (
-        <p className={msg.type === 'success' ? 'text-emerald-600' : 'text-rose-600'}>{msg.text}</p>
+        <p
+          className={`text-[11px] ${
+            msg.type === 'error'
+              ? 'text-rose-600'
+              : msg.type === 'info'
+                ? 'text-indigo-600'
+                : 'text-emerald-600'
+          }`}
+        >
+          {msg.text}
+        </p>
       )}
 
       {confirmStop && (
@@ -165,7 +207,7 @@ export default function VmControl({ needPin = false, dark = false, onRunning }) 
             <div className="space-y-1.5">
               <h3 className="text-lg font-bold text-slate-900">Matikan Server Database?</h3>
               <p className="text-xs text-slate-500 leading-relaxed">
-                Website tidak akan bisa menampilkan data sampai server dinyalakan lagi. Data yang tersimpan tidak hilang.
+                Website tidak akan bisa menampilkan data sampai server dihidupkan lagi. Data yang tersimpan tetap aman.
               </p>
             </div>
             <div className="flex items-center gap-2.5 pt-1">

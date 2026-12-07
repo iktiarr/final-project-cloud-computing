@@ -41,7 +41,10 @@ export default function HomePage() {
         const res = await api.get('/lomba');
         setLombaList(res.data.data || []);
       } catch (err) {
-        setError('Gagal memuat daftar tiket. Pastikan server backend sedang aktif.');
+        setError(
+          err.response?.data?.message ||
+            'Gagal memuat daftar tiket. Pastikan server database sedang menyala.'
+        );
       } finally {
         setLoading(false);
       }
