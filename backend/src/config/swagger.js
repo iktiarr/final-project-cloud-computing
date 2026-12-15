@@ -2,9 +2,9 @@ const swaggerDocument = {
   openapi: '3.0.3',
   info: {
     title: 'MyTicket Backend REST API',
-    version: '1.0.0',
+    version: '2.0.0',
     description:
-      'Dokumentasi interaktif RESTful API untuk platform pemesanan tiket acara & kompetisi **MyTicket**. Terhubung ke **Microsoft Azure Cloud VM PostgreSQL** sebagai database utama dan **Local Docker PostgreSQL** sebagai database cadangan (Auto-Failover).',
+      'Dokumentasi interaktif RESTful API untuk platform pemesanan tiket acara & kompetisi **MyTicket**. Berjalan sebagai **Docker Container (min. 2 replika aktif)** di belakang **Azure Container Apps Ingress Load Balancer / Reverse Proxy**, terhubung ke **Microsoft Azure Cloud VM PostgreSQL 16 (Container)** pada VM terpisah.',
   },
   servers: [
     {

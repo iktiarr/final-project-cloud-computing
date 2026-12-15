@@ -1,21 +1,21 @@
-# Multi-stage Dockerfile for Node.js Express Backend
-FROM node:20-alpine AS base
+# Production Dockerfile for MyTicket Express Backend (Azure Container Apps)
+FROM node:20-alpine
 
 WORKDIR /app
 
-# Salin package.json & lockfile
+# Salin package manifest terlebih dahulu agar layer cache optimal
 COPY package*.json ./
 
-# Install dependencies
-RUN npm ci --only=production
+# Install hanya production dependencies
+RUN npm ci --omit=dev
 
-# Salin source code
+# Salin source code aplikasi
 COPY . .
 
 EXPOSE 5000
 
 ENV NODE_ENV=production
 ENV PORT=5000
+ENV BACKUP_DB_ENABLED=false
 
-CMD ["npm", "start"]
-
+CMD ["node", "src/index.js"]

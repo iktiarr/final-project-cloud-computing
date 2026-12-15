@@ -1,6 +1,11 @@
 node_modules
 npm-debug.log
 .env
+.env.*
+.vercel
 .git
 .gitignore
-
+api/
+vercel.json
+README.md
+PANDUAN_BACKEND.md

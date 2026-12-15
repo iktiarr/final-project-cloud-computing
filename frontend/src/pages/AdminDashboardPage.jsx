@@ -290,7 +290,6 @@ export default function AdminDashboardPage() {
   };
 
   const azureConnected = healthInfo?.azure_primary?.connected;
-  const dockerConnected = healthInfo?.docker_backup?.connected;
 
   return (
     <div className="max-w-7xl mx-auto py-4 space-y-6">
@@ -302,9 +301,9 @@ export default function AdminDashboardPage() {
               <Activity className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Monitoring & Server Database</h2>
+              <h2 className="text-sm font-bold text-slate-900">Monitoring & Server Cloud</h2>
               <p className="text-[11px] text-slate-500">
-                Status real-time Azure Cloud VM, Docker Backup, dan Backend API
+                Status real-time Azure Database VM, Backend Container Apps (Load Balanced), dan API
               </p>
             </div>
           </div>
@@ -358,18 +357,17 @@ export default function AdminDashboardPage() {
           <div className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3 space-y-1">
             <div className="flex items-center justify-between text-slate-500">
               <span className="flex items-center gap-1.5 font-medium">
-                <Server className="w-3.5 h-3.5 text-slate-500" /> Docker Backup
+                <Server className="w-3.5 h-3.5 text-indigo-600" /> Container Instance
               </span>
-              <span
-                className={`font-semibold ${
-                  dockerConnected ? 'text-emerald-600' : 'text-slate-400'
-                }`}
-              >
-                {dockerConnected ? '● Standby' : '● Off'}
+              <span className="font-mono text-[11px] text-emerald-600 font-semibold">
+                ● Active
               </span>
             </div>
-            <p className="font-mono font-bold text-slate-900 truncate">
-              {healthInfo?.docker_backup?.host || 'localhost'}:5432
+            <p
+              className="font-mono font-bold text-slate-900 truncate"
+              title={healthInfo?.instance || '-'}
+            >
+              {healthInfo?.instance || 'Memeriksa...'}
             </p>
           </div>
 

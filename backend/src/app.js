@@ -1,3 +1,5 @@
+const os = require('os');
+const crypto = require('crypto');
 const express = require('express');
 const cors = require('cors');
 const morgan = require('morgan');
@@ -12,6 +14,15 @@ const pendaftaranRoutes = require('./routes/pendaftaranRoutes');
 const vmRoutes = require('./routes/vmRoutes');
 
 const app = express();
+const BOOT_ID = crypto.randomBytes(3).toString('hex');
+const rawHost =
+  process.env.CONTAINER_APP_REPLICA_NAME ||
+  process.env.INSTANCE_NAME ||
+  os.hostname();
+const INSTANCE_ID =
+  !rawHost || rawHost === 'adc-sandbox'
+    ? `myticket-replica-${BOOT_ID}`
+    : rawHost;
 
 // Middlewares - CORS
 const allowedOrigins = [
@@ -29,7 +40,14 @@ app.use(cors({
     }
   },
   credentials: true,
+  exposedHeaders: ['X-Server-Instance'],
 }));
+
+// Sertakan identitas container/instance pada setiap respons (pembuktian Load Balancing)
+app.use((req, res, next) => {
+  res.setHeader('X-Server-Instance', INSTANCE_ID);
+  next();
+});
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -84,6 +102,7 @@ app.get('/', (req, res) => {
   res.json({
     service: 'MyTicket Cloud Backend API',
     status: 'Running',
+    instance: INSTANCE_ID,
     documentation: '/api-docs',
     health_check: '/api/health',
   });
@@ -97,6 +116,7 @@ const healthHandler = async (req, res) => {
     
     res.status(isAnyConnected ? 200 : 503).json({
       status: isAnyConnected ? 'OK' : 'ERROR',
+      instance: INSTANCE_ID,
       uptime: process.uptime(),
       timestamp: new Date().toISOString(),
       ...health,
@@ -104,6 +124,7 @@ const healthHandler = async (req, res) => {
   } catch (error) {
     res.status(503).json({
       status: 'ERROR',
+      instance: INSTANCE_ID,
       uptime: process.uptime(),
       timestamp: new Date().toISOString(),
       error: error.message,

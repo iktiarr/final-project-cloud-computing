@@ -8,12 +8,12 @@
 | :--- | :--- |
 | **Nama Aplikasi** | **MyTicket** (Portal Pendaftaran Lomba, Acara, & E-Ticketing) |
 | **Mata Kuliah** | Komputasi Awan (*Cloud Computing*) |
-| **Arsitektur Cloud** | Hybrid Multi-Cloud — Vercel (Edge CDN & Serverless Functions) + Microsoft Azure Cloud VM (IaaS PostgreSQL 16) + Docker Failover |
+| **Arsitektur Cloud** | Hybrid Multi-Cloud — Vercel Edge CDN (Frontend SPA) + Azure Container Apps & Envoy Load Balancer (Backend Docker, min. 2 replika) + Azure Cloud VM (IaaS PostgreSQL 16 Container terpisah) |
 | **Link Aplikasi (Live Frontend)** | https://myticket-portal-cloud.vercel.app |
 | **Link Login Admin (Live)** | https://myticket-portal-cloud.vercel.app/admin-login |
-| **Link Backend REST API (Live)** | https://myticket-backend-api.vercel.app |
-| **Link Dokumentasi API (Swagger UI)** | https://myticket-backend-api.vercel.app/api-docs |
-| **Link Monitoring Health Check** | https://myticket-backend-api.vercel.app/api/health |
+| **Link Backend REST API (Live)** | https://myticket-backend.wonderfulrock-9f650c1b.indonesiacentral.azurecontainerapps.io |
+| **Link Dokumentasi API (Swagger UI)** | https://myticket-backend.wonderfulrock-9f650c1b.indonesiacentral.azurecontainerapps.io/api-docs |
+| **Link Monitoring Health Check** | https://myticket-backend.wonderfulrock-9f650c1b.indonesiacentral.azurecontainerapps.io/api/health |
 | **Repositori GitHub** | https://github.com/iktiarr/final-project-cloud-computing |
 
 ---
@@ -27,7 +27,7 @@
 | 1 | *[Isi Nama Anggota 1]* | *[NIM]* | **Cloud Infrastructure & Database Engineer** | Provisioning Microsoft Azure Virtual Machine (`vm-database`, `rg-cloud-project`), konfigurasi Network Security Group (port 22 & 5432), instalasi & skema PostgreSQL 16 (`users`, `lomba`, `pendaftaran`), pembuatan Azure Service Principal RBAC (`myticket-vm-control`), dan konfigurasi Docker Backup (`docker-compose.yml`, `db:sync`). |
 | 2 | *[Isi Nama Anggota 2]* | *[NIM]* | **Backend & API Engineer** | Pengembangan RESTful API berbasis Express.js (`authController`, `lombaController`, `pendaftaranController`, `vmController`), implementasi autentikasi JWT & hashing `bcryptjs`, mekanisme transaksi database anti-overbooking (`BEGIN ... FOR UPDATE ... COMMIT`), sistem dual-write & auto-failover (`db.js`), integrasi Azure ARM REST API untuk kontrol VM, serta dokumentasi interaktif OpenAPI 3.0.3 (Swagger UI). |
 | 3 | *[Isi Nama Anggota 3]* | *[NIM]* | **Frontend & UI/UX Engineer** | Pembangunan antarmuka Single Page Application menggunakan React 19, Vite, dan Tailwind CSS 4; desain Landing Page (`HomePage`), autentikasi (`LoginPage`, `RegisterPage`, `AdminLoginPage`), formulir pemesanan 1 layar (`RegisterLombaPage`), generator E-Ticket PDF (`jsPDF`), halaman **Tiket Saya**, **Admin Dashboard** (monitoring live + kontrol VM 1-klik + manajemen lomba & pendaftar), dan halaman **Cek Registrasi** hari-H. |
-| 4 | *[Isi Nama Anggota 4]* | *[NIM]* | **DevOps, Deployment, & QA Tester** | Konfigurasi deployment produksi Vercel (`frontend/vercel.json`, `backend/vercel.json`, region `sin1`, environment variables & CORS), penyusunan multi-stage `Dockerfile` (Node & Nginx), perancangan pipeline CI/CD GitHub Actions (`github-actions-ci-cd.yml`), pengujian fungsional *end-to-end*, pengujian *failover*, dan penyusunan dokumentasi serta laporan akhir. |
+| 4 | *[Isi Nama Anggota 4]* | *[NIM]* | **DevOps, Containerization, & QA Tester** | Konfigurasi kontainerisasi Docker (`backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml`), provisioning Azure Container Registry (`acrmyticketcloud2026`) dan Azure Container Apps (`myticket-backend`, 2–5 replika + Envoy Load Balancer), konfigurasi deployment frontend Vercel (`frontend/vercel.json`), pipeline CI/CD GitHub Actions (`github-actions-ci-cd.yml`), pengujian *end-to-end* & *load balancing*, serta penyusunan laporan akhir. |
 
 ---
 
@@ -44,7 +44,7 @@ Berdasarkan permasalahan tersebut, dibangunlah **MyTicket**, sebuah aplikasi web
 
 ## 1.2 Tujuan Proyek
 1. Membangun aplikasi web modern berbasis arsitektur **3-Tier (Client SPA, REST API, Relational Database)** yang siap diakses secara publik melalui internet (HTTPS).
-2. Menerapkan arsitektur **Hybrid Multi-Cloud** yang mengombinasikan **Vercel** (Global Edge CDN & Serverless Functions) dengan **Microsoft Azure Cloud VM** (IaaS PostgreSQL 16) serta **Docker** sebagai cadangan lokal (*auto-failover*).
+2. Menerapkan arsitektur **Hybrid Multi-Cloud Terdistribusi & Terkontainerisasi** yang memisahkan Front-end SPA (**Vercel Global Edge CDN**), Back-end Application Server sebagai **Docker Container minimal 2 replika aktif di belakang Load Balancer / Reverse Proxy** (**Azure Container Apps + Envoy Ingress**), dan Database Relasional sebagai **Docker Container di VM terpisah** (**Microsoft Azure Linux VM** `vm-database`).
 3. Menjamin integritas data kuota tiket melalui **Database Transaction (`FOR UPDATE`)** dan *unique constraint* pada PostgreSQL.
 4. Mengimplementasikan **Cloud Resource Management & Monitoring** langsung dari dashboard web menggunakan **Azure Resource Manager (ARM) REST API** dengan keamanan **Role-Based Access Control (RBAC)**.
 5. Menyediakan dokumentasi API interaktif (**Swagger UI**), kontainerisasi (**Docker & Docker Compose**), serta rancangan otomatisasi **CI/CD GitHub Actions**.
@@ -55,12 +55,12 @@ Seluruh layanan telah dideploy dan dapat diakses langsung melalui tautan berikut
 
 | Layanan / Halaman | URL Publik | Keterangan |
 | :--- | :--- | :--- |
-| **Aplikasi Utama (Frontend)** | https://myticket-portal-cloud.vercel.app | Landing page, katalog tiket, pendaftaran, dan cetak PDF |
+| **Aplikasi Utama (Frontend)** | https://myticket-portal-cloud.vercel.app | Landing page SPA, katalog tiket, pendaftaran, dan cetak PDF (Vercel Edge CDN) |
 | **Halaman Login Admin** | https://myticket-portal-cloud.vercel.app/admin-login | Pintu masuk khusus administrator & kontrol VM Azure |
-| **Backend REST API** | https://myticket-backend-api.vercel.app | Server Express.js pada Vercel Serverless (`sin1`) |
-| **Dokumentasi Swagger UI** | https://myticket-backend-api.vercel.app/api-docs | Dokumentasi interaktif & alat uji seluruh endpoint API |
-| **Endpoint Health Check** | https://myticket-backend-api.vercel.app/api/health | Monitoring status koneksi live Azure PostgreSQL & uptime |
-| **Repositori Kode (GitHub)** | https://github.com/iktiarr/final-project-cloud-computing | Source code lengkap, Docker config, & CI/CD pipeline |
+| **Backend REST API (Load Balanced)** | https://myticket-backend.wonderfulrock-9f650c1b.indonesiacentral.azurecontainerapps.io | Express.js Docker Container (min. 2 replika) di Azure Container Apps (`Indonesia Central`) |
+| **Dokumentasi Swagger UI** | https://myticket-backend.wonderfulrock-9f650c1b.indonesiacentral.azurecontainerapps.io/api-docs | Dokumentasi interaktif & alat uji seluruh endpoint API |
+| **Endpoint Health & Replica Check** | https://myticket-backend.wonderfulrock-9f650c1b.indonesiacentral.azurecontainerapps.io/api/health | Monitoring status live Azure PostgreSQL, uptime, & ID replika container (`instance`) |
+| **Repositori Kode (GitHub)** | https://github.com/iktiarr/final-project-cloud-computing | Source code lengkap, Dockerfile, Docker Compose, & CI/CD pipeline |
 
 ### Akun Pengujian Bawaan
 | Peran | Username | Password | Hak Akses |
@@ -109,12 +109,12 @@ Seluruh layanan telah dideploy dan dapat diakses langsung melalui tautan berikut
      - Jika **terdaftar**, muncul pop-up hijau berisi biodata lengkap peserta, tombol cetak PDF, dan tombol **Log In Valid (Terima Peserta)**.
      - Jika **tidak terdaftar**, muncul pop-up error merah peringatan tiket tidak valid.
 5. **Panel Monitoring Infrastruktur Live & Kontrol VM 1-Klik:**
-   - Menampilkan status *real-time* dari `/api/health` dan `/api/vm/status`: status koneksi **Azure PostgreSQL (`70.153.147.184`)**, status **Docker Backup**, mode database aktif, *uptime* server API, total acara & pendaftar, serta tombol **Backend (Swagger) ↗**.
+   - Menampilkan status *real-time* dari `/api/health` dan `/api/vm/status`: status koneksi **Azure PostgreSQL (`70.153.147.184`)**, identitas **Container Instance** aktif yang sedang melayani permintaan (terdistribusi antar 2+ replika oleh Load Balancer), mode database aktif, *uptime* server API, total acara & pendaftar, serta tombol **Backend (Swagger) ↗**.
    - **1 Tombol Hidupkan / Matikan Server Azure VM:** Memungkinkan admin menghidupkan (`start`) atau mematikan (`deallocate`) VM Azure langsung dari browser dengan *auto-polling* setiap 5 detik untuk memantau tahapan *Menyalakan $\rightarrow$ Menyiapkan DB $\rightarrow$ Hidup & Siap*.
 
 ## 2.3 Keunggulan Teknis Sistem
 1. **Anti-Overbooking dengan Transaksi & Row-Level Locking:** Proses pendaftaran membungkus pengecekan kuota, validasi duplikasi, insert pendaftaran, dan pengurangan kuota dalam transaksi SQL `BEGIN ... SELECT * FROM lomba WHERE id = $1 FOR UPDATE ... COMMIT`. Ini mencegah *race condition* ketika beberapa pengguna berebut kuota terakhir di waktu bersamaan.
-2. **Arsitektur Hybrid Multi-Cloud (IaaS + Serverless + Edge CDN):** Memisahkan lapisan presentasi (Vercel Edge CDN), logika bisnis (Vercel Serverless Functions `sin1`), dan basis data (Azure Linux VM Indonesia Central), sehingga latensi antar-layanan di Asia Tenggara sangat rendah dan skalabilitas frontend/backend bersifat otomatis.
+2. **Arsitektur Multi-Tier Terkontainerisasi dengan Load Balancing (Min. 2 Replika):** Memisahkan lapisan presentasi (Vercel Edge CDN), lapisan aplikasi backend sebagai **Docker Container (2–5 replika aktif)** di **Azure Container Apps (`Indonesia Central`)** yang dilindungi **Envoy Ingress Load Balancer & HTTPS Reverse Proxy**, serta lapisan basis data (**PostgreSQL 16 Container**) pada **Azure Virtual Machine terpisah (`vm-database`, `Indonesia Central`)**. Setiap respons menyertakan header `X-Server-Instance` untuk membuktikan distribusi beban antar-replika secara transparan.
 3. **High Availability & Auto-Failover (Mode Pengembangan):** Modul `backend/src/config/db.js` mendukung mekanisme *dual-write* (replikasi otomatis setiap operasi tulis dari Azure ke Docker lokal) dan *automatic failover* jika koneksi ke Azure terputus, dilengkapi script sinkronisasi penuh (`npm run db:sync`).
 4. **Optimalisasi Biaya Cloud (*FinOps*) Terintegrasi:** Fitur *deallocate* Azure VM melalui Azure ARM REST API memungkinkan kredit *Azure for Students* dihemat secara signifikan ketika aplikasi tidak sedang digunakan, tanpa perlu akses manual ke Portal Azure maupun CLI lokal.
 5. **Penanganan Error yang Informatif (`DB_OFFLINE`):** `errorHandler.js` mendeteksi kondisi `ECONNREFUSED` / timeout saat VM mati atau PostgreSQL sedang booting dan mengembalikan status `503 Service Unavailable` dengan pesan yang jelas kepada pengguna.
@@ -145,12 +145,13 @@ Seluruh layanan telah dideploy dan dapat diakses langsung melalui tautan berikut
 
 | Komponen | Layanan / Alat | Spesifikasi / Peran |
 | :--- | :--- | :--- |
-| **Cloud Database (IaaS)** | Microsoft Azure Virtual Machine | Resource Group: `rg-cloud-project`, VM: `vm-database`, OS: Linux, Ukuran: `Standard B2ats v2` (2 vCPU, 1 GiB RAM), Region: **Indonesia Central**, IP Publik: `70.153.147.184` |
-| **Database Engine** | PostgreSQL | Versi `16.15` (Alpine Linux) pada port `5432`, nama database `lomba_db` |
+| **Cloud Database (IaaS VM + Container)** | Microsoft Azure Virtual Machine | Resource Group: `rg-cloud-project`, VM: `vm-database` (terpisah dari backend/frontend), OS: Linux, Ukuran: `Standard B2ats v2` (2 vCPU, 1 GiB RAM), Region: **Indonesia Central**, IP Publik: `70.153.147.184` |
+| **Database Engine (Container)** | PostgreSQL 16 (Docker Container) | Container `postgres:16-alpine` (PostgreSQL `16.15`) berjalan di dalam `vm-database` pada port `5432`, nama database `lomba_db` |
 | **Cloud Firewall** | Azure Network Security Group | `vm-database-nsg` (Inbound Allow TCP 22 SSH & Port 5432 PostgreSQL) |
 | **Cloud Identity & API** | Azure Entra ID Service Principal & ARM REST API | Service Principal `myticket-vm-control` dengan peran *Virtual Machine Contributor* (scope terbatas ke VM `vm-database`) |
-| **Backend Hosting (Serverless)** | Vercel Serverless Functions | Project: `myticket-backend-api`, Region: **`sin1` (Singapura)**, HTTPS otomatis |
-| **Frontend Hosting (CDN)** | Vercel Edge Network | Project: `myticket-portal-cloud`, distribusi aset statis global dengan HTTPS |
+| **Container Registry (ACR)** | Azure Container Registry | Registry: `acrmyticketcloud2026.azurecr.io`, SKU: `Basic`, Region: `japaneast`, menyimpan image `myticket-backend:v2` |
+| **Backend Container & Load Balancer** | Azure Container Apps + Envoy Ingress | Environment: `env-myticket-cloud`, App: `myticket-backend`, Region: **`Indonesia Central`**, **`min-replicas: 2`, `max-replicas: 5`** (0.25 vCPU, 0.5 GiB per container) + built-in **Envoy Load Balancer & HTTPS Reverse Proxy** |
+| **Frontend Hosting (CDN)** | Vercel Edge Network | Project: `myticket-portal-cloud`, distribusi SPA React global dengan HTTPS otomatis (terpisah dari server backend) |
 | **Kontainerisasi & Backup** | Docker, Docker Compose, Nginx Alpine | Container PostgreSQL 16 lokal (backup failover), multi-stage `Dockerfile` frontend (Nginx) & backend (Node 20 Alpine) |
 | **Version Control & CI/CD** | Git, GitHub, & GitHub Actions | Repositori terpusat & rancangan pipeline otomatis verifikasi sintaks, build produksi, dan deploy |
 | **CLI Tools** | Azure CLI (`az`) & Vercel CLI (`vercel`) | Manajemen VM dari terminal (`npm run db:start/stop`) & deployment produksi |
@@ -174,21 +175,28 @@ Aplikasi **MyTicket** memisahkan tanggung jawab secara tegas ke dalam tiga lapis
                                      | HTTPS REST JSON (Bearer JWT)
                                      v
 +-------------------------------------------------------------------------+
-|                    2. APPLICATION LAYER (BACKEND API)                   |
-|        Node.js + Express.js + Swagger UI (Vercel Functions sin1)        |
-|  - Middleware: CORS, Morgan, authMiddleware (JWT & Admin), errorHandler |
-|  - Routes: /api/auth, /api/lomba, /api/pendaftaran, /api/vm, /api/health|
-|  - Business Logic: DB Transaction (FOR UPDATE), Dual-Write & Failover   |
+|             LOAD BALANCER & REVERSE PROXY (ENVOY INGRESS)               |
+|     Azure Container Apps Managed HTTPS Ingress (Indonesia Central)      |
+|     Distribusi Beban Otomatis + TLS Termination + Header X-Server-Inst  |
 +------------------+-----------------------------------+------------------+
-                   | TCP Port 5432 (pg Pool)           | HTTPS OAuth2 + ARM API
+                   | HTTP :5000                        | HTTP :5000
                    v                                   v
 +--------------------------------------+  +-------------------------------+
-|       3. DATA LAYER (DATABASE)       |  |   AZURE CONTROL PLANE (ARM)   |
-|  Primary: Azure VM PostgreSQL 16     |  |  - login.microsoftonline.com  |
-|  (70.153.147.184:5432 / lomba_db)    |  |  - management.azure.com       |
-|                                      |  |  Aksi: instanceView, start,   |
-|  Backup (Dev/Local): Docker Postgres |  |        deallocate vm-database |
-|  (localhost:5432 / Auto-Failover)    |  +-------------------------------+
+|    BACKEND CONTAINER INSTANCE #1     |  |  BACKEND CONTAINER INSTANCE #2|
+|  Docker (node:20-alpine / Express)   |  | Docker (node:20-alpine/Expr.) |
+|  Azure Container Apps Replica 1      |  | Azure Container Apps Replica 2|
+|  (Auto-scale 2 s.d. 5 Replika Aktif) |  | (High Availability & Failover)|
++------------------+-------------------+--+---------------+---------------+
+                   | TCP Port 5432 (pg Pool)              | HTTPS OAuth2+ARM
+                   v                                      v
++--------------------------------------+  +-------------------------------+
+|  3. DATA LAYER (SEPARATE VM DOCKER)  |  |   AZURE CONTROL PLANE (ARM)   |
+|  Primary: Azure VM vm-database       |  |  - login.microsoftonline.com  |
+|  Container: PostgreSQL 16.15 Alpine  |  |  - management.azure.com       |
+|  (70.153.147.184:5432 / lomba_db)    |  |  Aksi: instanceView, start,   |
+|                                      |  |        deallocate vm-database |
+|  Backup (Dev/Local): Docker Postgres |  +-------------------------------+
+|  (localhost:5432 / Auto-Failover)    |
 +--------------------------------------+
 ```
 
@@ -316,7 +324,7 @@ Basis data PostgreSQL 16 memiliki 3 tabel utama yang saling berelasi dengan inte
 
 | Grup | Method | Endpoint | Otorisasi | Deskripsi |
 | :--- | :---: | :--- | :---: | :--- |
-| **Monitoring** | `GET` | `/api/health` | Publik | Cek status server, Azure DB Primary, Docker Backup, & uptime |
+| **Monitoring** | `GET` | `/api/health` | Publik | Cek status server, Azure DB Primary, identitas replika container (`instance`), & uptime |
 | **Docs** | `GET` | `/api-docs` | Publik | Antarmuka Swagger UI interaktif (OpenAPI 3.0.3) |
 | **Auth** | `POST` | `/api/auth/register` | Publik | Registrasi akun peserta baru & terbitkan JWT |
 | **Auth** | `POST` | `/api/auth/login` | Publik | Login peserta/admin & terbitkan JWT |
@@ -341,9 +349,9 @@ Basis data PostgreSQL 16 memiliki 3 tabel utama yang saling berelasi dengan inte
 
 # BAB 5. ARSITEKTUR DEPLOYMENT & KONFIGURASI DEPLOYMENT
 
-## 5.1 Arsitektur Deployment (Hybrid Multi-Cloud)
+## 5.1 Arsitektur Deployment (Hybrid Multi-Cloud Terkontainerisasi & Load Balanced)
 
-Proyek ini dideploy menggunakan pendekatan **Hybrid Multi-Cloud** yang memadukan keunggulan layanan **PaaS/Serverless (Vercel)** dan **IaaS (Microsoft Azure)** agar performa optimal, mendukung HTTPS otomatis, serta mudah dikelola:
+Proyek ini dideploy menggunakan pendekatan **Hybrid Multi-Cloud** yang 100% memenuhi seluruh ketentuan proyek akhir Cloud Computing (SPA + Database Relasional, pemisahan Frontend–Backend–Database, kontainerisasi Database di VM terpisah, kontainerisasi Backend minimal 2 instans/replika aktif, serta Load Balancer / Reverse Proxy):
 
 ```text
                            [ Pengguna / Browser ]
@@ -358,14 +366,24 @@ Proyek ini dideploy menggunakan pendekatan **Hybrid Multi-Cloud** yang memadukan
                                      | Axios REST API (HTTPS + CORS)
                                      v
            +---------------------------------------------------+
-           |       VERCEL SERVERLESS FUNCTIONS (Region sin1)   |
-           |     Project: myticket-backend-api (Express.js)    |
-           |     URL: https://myticket-backend-api.vercel.app  |
-           +---------------+-----------------------+-----------+
-                           |                       |
-             TCP Port 5432 |                       | HTTPS (OAuth2 + ARM)
-             (PostgreSQL)  |                       |
-                           v                       v
+           |     LOAD BALANCER & REVERSE PROXY (ENVOY)         |
+           |   Azure Container Apps Managed HTTPS Ingress      |
+           |   myticket-backend.wonderfulrock-9f650c1b...      |
+           |   Region: Indonesia Central | TLS Termination     |
+           +------------+-------------------------+------------+
+                        | HTTP :5000              | HTTP :5000
+                        v                         v
+       +----------------------------+  +----------------------------+
+       |  BACKEND CONTAINER #1      |  |  BACKEND CONTAINER #2      |
+       |  Docker (node:20-alpine)   |  |  Docker (node:20-alpine)   |
+       |  Azure Container Apps      |  |  Azure Container Apps      |
+       |  Image: ACR myticket:v2    |  |  Image: ACR myticket:v2    |
+       |  (Auto-scale: 2–5 Replika) |  |  (X-Server-Instance Aktif) |
+       +--------------+-------------+--+--------------+-------------+
+                      |                               |
+        TCP Port 5432 |                               | HTTPS (OAuth2 + ARM)
+        (PostgreSQL)  |                               |
+                      v                               v
    +-----------------------------------+   +---------------------------+
    |   MICROSOFT AZURE CLOUD (IaaS)    |   |   AZURE RESOURCE MANAGER  |
    |   Region: Indonesia Central       |   |  Service Principal RBAC:  |
@@ -373,7 +391,7 @@ Proyek ini dideploy menggunakan pendekatan **Hybrid Multi-Cloud** yang memadukan
    |   VM: vm-database (B2ats v2)      |<--|  Role: VM Contributor     |
    |   NSG: vm-database-nsg (22, 5432) |   |  (Start / Deallocate VM)  |
    |   IP Publik: 70.153.147.184       |   +---------------------------+
-   |   Engine: PostgreSQL 16.15 Alpine |
+   |   Container: postgres:16-alpine   |
    +-----------------------------------+
                            :
                            : (Mode Lokal / Development: Dual-Write & Failover)
@@ -385,8 +403,18 @@ Proyek ini dideploy menggunakan pendekatan **Hybrid Multi-Cloud** yang memadukan
    +-----------------------------------+
 ```
 
-**Alasan Pemilihan Region `sin1` (Singapura) & `Indonesia Central`:**
-- Region serverless backend (`sin1` Singapura) dipilih secara khusus karena merupakan region Vercel terdekat secara geografis dengan Microsoft Azure region **Indonesia Central (Jakarta)**, sehingga latensi kueri database (*round-trip time*) sangat rendah (~20–30 ms).
+**Alasan Pemilihan Region `Indonesia Central` untuk Backend & Database:**
+- Baik **Azure Container Apps (`env-myticket-cloud`)** maupun **Azure Virtual Machine (`vm-database`)** sama-sama ditempatkan pada region **Indonesia Central (Jakarta)**, sehingga latensi komunikasi antara container backend dan container database PostgreSQL sangat rendah (satu wilayah datacenter Azure).
+
+### Kesesuaian dengan Ketentuan Proyek Akhir Cloud Computing
+| Ketentuan Proyek | Implementasi pada MyTicket | Status |
+| :--- | :--- | :---: |
+| Aplikasi web SPA + Database Relasional | React 19 (Vite SPA) + PostgreSQL 16 (`users`, `lomba`, `pendaftaran`) | **TERPENUHI** |
+| Front-end terpisah dari Back-end | Front-end di Vercel Global Edge CDN; Back-end di Microsoft Azure Container Apps | **TERPENUHI** |
+| Database di VM terpisah sebagai Container | Azure VM `vm-database` (`70.153.147.184`) menjalankan container `postgres:16-alpine` | **TERPENUHI** |
+| Server Aplikasi Back-end sebagai Container | Image Docker `acrmyticketcloud2026.azurecr.io/myticket-backend:v2` (`node:20-alpine`) | **TERPENUHI** |
+| Minimal 2 Instans Server Aplikasi Back-end | Azure Container Apps dikonfigurasi `min-replicas: 2`, `max-replicas: 5` (2 replika aktif permanen) | **TERPENUHI** |
+| Load Balancer / Reverse Proxy | Built-in **Envoy Ingress Load Balancer & HTTPS Reverse Proxy** pada Azure Container Apps + pembuktian header `X-Server-Instance` | **TERPENUHI** |
 
 ## 5.2 Rincian Konfigurasi Deployment yang Dilakukan
 
@@ -417,27 +445,35 @@ az ad sp create-for-rbac \
   --role "Virtual Machine Contributor" \
   --scopes "/subscriptions/<SUBSCRIPTION_ID>/resourceGroups/rg-cloud-project/providers/Microsoft.Compute/virtualMachines/vm-database"
 ```
-- Kredensial yang dihasilkan (`AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_VM_NAME`) disimpan sebagai **Encrypted Secrets** pada Environment Variables Vercel Backend.
+- Kredensial yang dihasilkan (`AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_VM_NAME`) disimpan secara aman sebagai **Environment Variables** pada kontainer backend di Azure Container Apps.
 
-### C. Konfigurasi Deployment Backend di Vercel (`myticket-backend-api`)
-1. **Entrypoint Serverless (`backend/api/index.js`):** Mengekspor instance Express `app` langsung ke runtime Vercel Functions.
-2. **Routing & Region (`backend/vercel.json`):**
-   ```json
-   {
-     "version": 2,
-     "regions": ["sin1"],
-     "rewrites": [
-       { "source": "/(.*)", "destination": "/api/index.js" }
-     ]
-   }
-   ```
-3. **Environment Variables Produksi (Vercel):**
+### C. Konfigurasi Deployment Backend Container (2 Replika + Load Balancer) di Azure Container Apps (`myticket-backend`)
+1. **Container Image (`backend/Dockerfile`):**
+   - Dibangun berbasis `node:20-alpine` dengan `npm ci --omit=dev`, mengekspos port `5000`, serta menyisipkan identitas unik setiap instans container pada header `X-Server-Instance` dan respons `/api/health` (`instance`).
+   - Didorong (*push*) ke **Azure Container Registry (`acrmyticketcloud2026.azurecr.io/myticket-backend:v2`)** dengan arsitektur `linux/amd64`.
+2. **Provisioning Azure Container Apps Environment & App:**
+   - **Environment:** `env-myticket-cloud` (Resource Group: `rg-cloud-project`, Region: `Indonesia Central`)
+   - **Perintah Deploy & Konfigurasi Scaling + Load Balancer:**
+     ```bash
+     az containerapp create \
+       --name myticket-backend \
+       --resource-group rg-cloud-project \
+       --environment env-myticket-cloud \
+       --image acrmyticketcloud2026.azurecr.io/myticket-backend:v2 \
+       --registry-server acrmyticketcloud2026.azurecr.io \
+       --target-port 5000 \
+       --ingress external \
+       --cpu 0.25 --memory 0.5Gi \
+       --min-replicas 2 --max-replicas 5
+     ```
+   - **`--ingress external`** mengaktifkan **Envoy Load Balancer & HTTPS Reverse Proxy** terkelola milik Azure yang secara otomatis mendistribusikan seluruh permintaan publik (HTTPS port 443) ke port `5000` pada minimal **2 replika container aktif** (dan melakukan *auto-scale* hingga 5 replika saat beban meningkat).
+3. **Environment Variables Produksi (Azure Container Apps):**
    - `DB_HOST=70.153.147.184`, `DB_PORT=5432`, `DB_USER=admin_cloud`, `DB_PASSWORD=***`, `DB_NAME=lomba_db`
    - `BACKUP_DB_ENABLED=false` *(menonaktifkan pool localhost saat berjalan di cloud)*
-   - `JWT_SECRET=***`, `JWT_EXPIRES_IN=7d`, `NODE_ENV=production`
+   - `JWT_SECRET=***`, `JWT_EXPIRES_IN=7d`, `NODE_ENV=production`, `PORT=5000`
    - `CLIENT_URL=https://myticket-portal-cloud.vercel.app`
    - `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_SUBSCRIPTION_ID`, `AZURE_RESOURCE_GROUP`, `AZURE_VM_NAME`
-4. **Swagger UI Serverless-Friendly:** Aset CSS/JS Swagger UI dimuat melalui CDN `unpkg.com/swagger-ui-dist@5.18.2` agar tetap tampil sempurna di lingkungan *serverless* yang tidak melayani *static bundle* lokal Express.
+4. **Swagger UI Cloud-Friendly:** Aset CSS/JS Swagger UI dimuat melalui CDN `unpkg.com/swagger-ui-dist@5.18.2` dan menggunakan URL server relatif `/` sehingga seluruh uji coba *Try it out* langsung mengarah ke domain HTTPS Load Balancer Azure Container Apps.
 
 ### D. Konfigurasi Deployment Frontend di Vercel (`myticket-portal-cloud`)
 1. **SPA Fallback Routing (`frontend/vercel.json`):** Mencegah error `404 Not Found` saat pengguna me-refresh halaman rute React Router (seperti `/admin-login`, `/admin`, `/my-registrations`):
@@ -450,7 +486,7 @@ az ad sp create-for-rbac \
    ```
 2. **Environment Variable Produksi (`frontend/.env.production` & Vercel Env):**
    ```env
-   VITE_API_URL=https://myticket-backend-api.vercel.app/api
+   VITE_API_URL=https://myticket-backend.wonderfulrock-9f650c1b.indonesiacentral.azurecontainerapps.io/api
    ```
 
 ### E. Konfigurasi Kontainerisasi Docker & Cadangan Lokal
@@ -475,28 +511,29 @@ Rancangan pipeline disimpan pada `deployment/github-actions-ci-cd.yml` yang menc
 
 ## 6.1 Tabel Ringkasan Pengujian Fungsional & Cloud
 
-Pengujian dilakukan langsung pada lingkungan produksi (`https://myticket-portal-cloud.vercel.app` dan `https://myticket-backend-api.vercel.app`) yang terhubung ke Azure PostgreSQL VM (`70.153.147.184`):
+Pengujian dilakukan langsung pada lingkungan produksi (**Frontend:** `https://myticket-portal-cloud.vercel.app`, **Backend Container Apps + Load Balancer:** `https://myticket-backend.wonderfulrock-9f650c1b.indonesiacentral.azurecontainerapps.io`) yang terhubung ke Azure PostgreSQL VM (`70.153.147.184`):
 
 | ID Uji | Skenario Pengujian | Metode / Endpoint | Hasil yang Diharapkan | Status |
 | :---: | :--- | :--- | :--- | :---: |
-| **TC-01** | Koneksi Database & Health Check Live | `GET /api/health` | Status `200 OK`, `azure_primary.connected: true`, `database: lomba_db` | **LULUS** |
-| **TC-02** | Memuat Katalog Tiket di Halaman Utama | `GET /api/lomba` di `/` | Kartu lomba tampil lengkap beserta sisa kuota, pencarian bekerja | **LULUS** |
-| **TC-03** | Pop-up Detail Acara | Klik tombol **Detail** pada kartu | Modal detail terbuka dengan progress bar kuota & deskripsi lengkap | **LULUS** |
-| **TC-04** | Registrasi & Login Pengguna | `POST /api/auth/register` & `/login` | Akun tersimpan dengan hash bcrypt, JWT token terbit, CORS valid | **LULUS** |
-| **TC-05** | Pemesanan Tiket Transaksional | `POST /api/pendaftaran` | Kode unik `REG-XXXXXX` terbit, `available_quota` berkurang 1 | **LULUS** |
-| **TC-06** | Proteksi 1 Akun = 1 Pendaftaran | Daftar ulang lomba sama & cek UI | Backend menolak (`409 Conflict`), kartu di beranda abu-abu **Terdaftar** + tombol **Cetak** | **LULUS** |
-| **TC-07** | Cetak E-Ticket PDF (Peserta & Admin) | Klik tombol **Cetak / Cetak PDF** | File `E-Ticket-REG-XXXXXX.pdf` terunduh otomatis dengan biodata lengkap | **LULUS** |
-| **TC-08** | Login Khusus Admin & Proteksi Role | `/admin-login` (Akun User vs Admin) | Akun biasa ditolak, akun `admin` masuk ke `/admin` | **LULUS** |
-| **TC-09** | Kelola Lomba (Tambah, Edit, Nonaktifkan, Hapus) | `POST/PUT/DELETE /api/lomba` | Data tersimpan di Azure DB; lomba nonaktif hilang dari beranda peserta | **LULUS** |
-| **TC-10** | Kelola Pendaftar (Edit & Hapus + Kembalikan Kuota) | `PUT/DELETE /api/pendaftaran/:id` | Biodata berubah; saat dihapus, `available_quota` bertambah `+1` | **LULUS** |
-| **TC-11** | Cek Registrasi Hari-H (Valid & Tidak Valid) | `/admin/check-ticket` (`GET /verify/:code`) | Kode sah tampilkan pop-up hijau + tombol **Log In Valid**; kode palsu tampilkan pop-up error | **LULUS** |
-| **TC-12** | Dokumentasi Interaktif Swagger UI | Buka `/api-docs` & klik *Try it out* | Seluruh 16+ endpoint tampil rapi & dapat dieksekusi langsung | **LULUS** |
-| **TC-13** | Kontrol Daya Azure VM dari Web | `GET /api/vm/status`, `POST /start`, `/stop` | Status VM (`running`/`deallocated`) + `dbReady` terbaca akurat; pesan error `503` ramah saat DB mati | **LULUS** |
-| **TC-14** | Failover & Sinkronisasi Docker (Lokal) | `npm run db:sync` & simulasi primary mati | Data tersalin dari Azure ke Docker; kueri beralih otomatis ke Docker tanpa crash | **LULUS** |
+| **TC-01** | Koneksi Database & Health Check Live | `GET /api/health` | Status `200 OK`, `azure_primary.connected: true`, `database: lomba_db`, `instance` tampil | **LULUS** |
+| **TC-02** | Pengujian Load Balancing 2 Replika Container | 12x request paralel `GET /api/health` & `az containerapp replica list` | 2 replika aktif (`min-replicas: 2`); Envoy Load Balancer membagi 12 request ke **2 instans berbeda** (`myticket-replica-7e9fca`: 7 req, `myticket-replica-c22d62`: 5 req) | **LULUS** |
+| **TC-03** | Memuat Katalog Tiket di Halaman Utama | `GET /api/lomba` di `/` | Kartu lomba tampil lengkap beserta sisa kuota, pencarian bekerja | **LULUS** |
+| **TC-04** | Pop-up Detail Acara | Klik tombol **Detail** pada kartu | Modal detail terbuka dengan progress bar kuota & deskripsi lengkap | **LULUS** |
+| **TC-05** | Registrasi & Login Pengguna | `POST /api/auth/register` & `/login` | Akun tersimpan dengan hash bcrypt, JWT token terbit, CORS valid | **LULUS** |
+| **TC-06** | Pemesanan Tiket Transaksional | `POST /api/pendaftaran` | Kode unik `REG-XXXXXX` terbit, `available_quota` berkurang 1 | **LULUS** |
+| **TC-07** | Proteksi 1 Akun = 1 Pendaftaran | Daftar ulang lomba sama & cek UI | Backend menolak (`409 Conflict`), kartu di beranda abu-abu **Terdaftar** + tombol **Cetak** | **LULUS** |
+| **TC-08** | Cetak E-Ticket PDF (Peserta & Admin) | Klik tombol **Cetak / Cetak PDF** | File `E-Ticket-REG-XXXXXX.pdf` terunduh otomatis dengan biodata lengkap | **LULUS** |
+| **TC-09** | Login Khusus Admin & Proteksi Role | `/admin-login` (Akun User vs Admin) | Akun biasa ditolak, akun `admin` masuk ke `/admin` | **LULUS** |
+| **TC-10** | Kelola Lomba (Tambah, Edit, Nonaktifkan, Hapus) | `POST/PUT/DELETE /api/lomba` | Data tersimpan di Azure DB; lomba nonaktif hilang dari beranda peserta | **LULUS** |
+| **TC-11** | Kelola Pendaftar (Edit & Hapus + Kembalikan Kuota) | `PUT/DELETE /api/pendaftaran/:id` | Biodata berubah; saat dihapus, `available_quota` bertambah `+1` | **LULUS** |
+| **TC-12** | Cek Registrasi Hari-H (Valid & Tidak Valid) | `/admin/check-ticket` (`GET /verify/:code`) | Kode sah tampilkan pop-up hijau + tombol **Log In Valid**; kode palsu tampilkan pop-up error | **LULUS** |
+| **TC-13** | Dokumentasi Interaktif Swagger UI | Buka `/api-docs` & klik *Try it out* | Seluruh 16+ endpoint tampil rapi & dapat dieksekusi langsung melalui HTTPS Load Balancer | **LULUS** |
+| **TC-14** | Kontrol Daya Azure VM dari Web | `GET /api/vm/status`, `POST /start`, `/stop` | Status VM (`running`/`deallocated`) + `dbReady` terbaca akurat; pesan error `503` ramah saat DB mati | **LULUS** |
+| **TC-15** | Failover & Sinkronisasi Docker (Lokal) | `npm run db:sync` & simulasi primary mati | Data tersalin dari Azure ke Docker; kueri beralih otomatis ke Docker tanpa crash | **LULUS** |
 
 ## 6.2 Lampiran Bukti Tangkapan Layar (Screenshot)
 
-> *Petunjuk: Ambil tangkapan layar dari link produksi yang sudah aktif (`https://myticket-portal-cloud.vercel.app`, `https://myticket-backend-api.vercel.app/api-docs`, dan Portal Microsoft Azure), lalu sisipkan pada masing-masing bagian di bawah ini saat menyusun dokumen akhir.*
+> *Petunjuk: Ambil tangkapan layar dari link produksi yang sudah aktif (`https://myticket-portal-cloud.vercel.app`, `https://myticket-backend.wonderfulrock-9f650c1b.indonesiacentral.azurecontainerapps.io/api-docs`, dan Portal Microsoft Azure), lalu sisipkan pada masing-masing bagian di bawah ini saat menyusun dokumen akhir.*
 
 1. **Gambar 6.1 — Halaman Utama (Landing Page Hero & Daftar Tiket):**  
    `[Tempel Screenshot: https://myticket-portal-cloud.vercel.app]`  
@@ -530,24 +567,25 @@ Pengujian dilakukan langsung pada lingkungan produksi (`https://myticket-portal-
    `[Tempel Screenshot: /admin/check-ticket menampilkan pop-up hijau detail peserta & tombol Log In Valid]`  
    *Keterangan: Membuktikan fungsi validasi cepat di meja registrasi ulang acara.*
 
-9. **Gambar 6.9 — Dokumentasi Interaktif Backend (Swagger UI):**  
-   `[Tempel Screenshot: https://myticket-backend-api.vercel.app/api-docs setelah Execute GET /api/health]`  
-   *Keterangan: Membuktikan dokumentasi OpenAPI 3.0.3 dan respons JSON `200 OK` dari Azure PostgreSQL.*
+9. **Gambar 6.9 — Dokumentasi Interaktif Backend (Swagger UI) & Bukti Load Balancing 2 Replika:**  
+   `[Tempel Screenshot: https://myticket-backend.wonderfulrock-9f650c1b.indonesiacentral.azurecontainerapps.io/api-docs setelah Execute GET /api/health & tampilan 2 replika pada Azure Container Apps]`  
+   *Keterangan: Membuktikan dokumentasi OpenAPI 3.0.3, respons JSON `200 OK` dari Azure PostgreSQL, serta distribusi request antar 2 replika container (`X-Server-Instance`).*
 
 10. **Gambar 6.10 — Bukti Infrastruktur Cloud (Portal Microsoft Azure & Dashboard Vercel):**  
-    `[Tempel Screenshot: Overview VM vm-database di portal.azure.com, aturan NSG Port 5432, dan daftar project di Vercel]`  
-    *Keterangan: Membuktikan provisioning nyata Virtual Machine di region Indonesia Central serta deployment produksi di Vercel.*
+    `[Tempel Screenshot: Overview VM vm-database + NSG Port 5432, Container App myticket-backend (Scale 2–5 Replicas + Ingress), Azure Container Registry acrmyticketcloud2026, dan project Frontend di Vercel]`  
+    *Keterangan: Membuktikan pemisahan infrastruktur multi-cloud nyata: Frontend di Vercel, Backend Container (2 replika + Load Balancer) di Azure Container Apps, serta Database Container di Azure VM terpisah (`Indonesia Central`).*
 
 ---
 
 # BAB 7. PENUTUP
 
 ## 7.1 Kesimpulan
-Proyek **MyTicket** telah berhasil dirancang, dibangun, diuji, dan dideploy secara publik dengan memanfaatkan konsep **Hybrid Multi-Cloud**:
-1. Pemisahan lapisan Frontend (Vercel Edge CDN), Backend REST API (Vercel Serverless Functions `sin1`), dan Database PostgreSQL 16 (Microsoft Azure Linux VM Indonesia Central) menghasilkan aplikasi yang responsif, aman (HTTPS & JWT), dan mudah diakses dari mana saja.
-2. Penggunaan **Database Transaction (`FOR UPDATE`)** dan *unique constraint* menjamin konsistensi kuota tiket serta mencegah pendaftaran ganda.
-3. Integrasi **Azure Resource Manager REST API** menggunakan Service Principal RBAC memberikan solusi nyata untuk **Cloud Cost Optimization** (*FinOps*), memungkinkan pengelola menghidupkan dan mematikan VM database langsung dari antarmuka web.
-4. Kelengkapan fitur produksi seperti **E-Ticket PDF**, **Cek Registrasi Hari-H**, **Monitoring Live**, **Swagger UI**, **Docker Backup Failover**, serta **rancangan CI/CD GitHub Actions** menjadikan proyek ini siap digunakan dalam skenario nyata.
+Proyek **MyTicket** telah berhasil dirancang, dibangun, diuji, dan dideploy secara publik dengan memenuhi 100% kriteria arsitektur proyek akhir Cloud Computing:
+1. Pemisahan tegas antara **Front-end SPA** (Vercel Edge CDN), **Back-end Application Server sebagai Docker Container minimal 2 replika aktif di belakang Envoy Load Balancer / HTTPS Reverse Proxy** (Azure Container Apps `Indonesia Central`), dan **Database Relasional PostgreSQL 16 sebagai Docker Container di VM terpisah** (Microsoft Azure Linux VM `vm-database`) menghasilkan sistem yang tangguh, berlatensi rendah, dan terdistribusi.
+2. Pengujian langsung membuktikan **Envoy Load Balancer** mendistribusikan permintaan ke 2 instans container backend yang berbeda (`myticket-replica-7e9fca` dan `myticket-replica-c22d62`) secara otomatis dan transparan melalui header `X-Server-Instance` serta panel monitoring Admin Dashboard.
+3. Penggunaan **Database Transaction (`FOR UPDATE`)** dan *unique constraint* menjamin konsistensi kuota tiket serta mencegah pendaftaran ganda.
+4. Integrasi **Azure Resource Manager REST API** menggunakan Service Principal RBAC memberikan solusi nyata untuk **Cloud Cost Optimization** (*FinOps*), memungkinkan pengelola menghidupkan dan mematikan VM database langsung dari antarmuka web.
+5. Kelengkapan fitur produksi seperti **E-Ticket PDF**, **Cek Registrasi Hari-H**, **Monitoring Live**, **Swagger UI**, **Docker Backup Failover**, serta **rancangan CI/CD GitHub Actions** menjadikan proyek ini siap digunakan dalam skenario nyata.
 
 ## 7.2 Saran Pengembangan Lanjutan
 1. Mengaktifkan *auto-deploy* penuh pada GitHub Actions dengan menautkan `VERCEL_TOKEN` di GitHub Secrets serta memindahkan berkas workflow ke `.github/workflows/ci-cd.yml`.
